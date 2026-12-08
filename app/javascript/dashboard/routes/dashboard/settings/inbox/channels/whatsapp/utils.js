@@ -11,11 +11,20 @@ export const loadFacebookSdk = async () => {
 export const initializeFacebook = (appId, apiVersion) => {
   const version = apiVersion || 'v22.0';
   return new Promise(resolve => {
-    // The current Meta SDK loader creates a temporary window.FB object before
-    // its actual bundle has loaded. Waiting for window.FB alone races that
-    // replacement and leaves Embedded Signup waiting forever on FB.login().
-    // fbAsyncInit is invoked only after the real SDK is ready.
-    window.fbAsyncInit = () => {
+    let initialized = false;
+
+    const init = () => {
+      // The Meta loader exposes a placeholder window.FB before replacing it
+      // with the actual SDK. Embedded Signup needs both methods below.
+      if (
+        initialized ||
+        typeof window.FB?.init !== 'function' ||
+        typeof window.FB?.login !== 'function'
+      ) {
+        return;
+      }
+
+      initialized = true;
       window.FB.init({
         appId,
         autoLogAppEvents: true,
@@ -24,6 +33,12 @@ export const initializeFacebook = (appId, apiVersion) => {
       });
       resolve();
     };
+
+    // The current Meta SDK loader creates a temporary window.FB object before
+    // its actual bundle has loaded. Register before inserting sdk.js, then
+    // recheck after loadScript resolves for SDK variants that skip fbAsyncInit.
+    window.fbAsyncInit = init;
+    init();
   });
 };
 
@@ -140,6 +155,8 @@ export const initWhatsAppEmbeddedSignup = configId => {
 
 export const setupFacebookSdk = async (appId, apiVersion) => {
   const version = apiVersion || 'v22.0';
+  const initialization = initializeFacebook(appId, version);
   await loadFacebookSdk();
-  await initializeFacebook(appId, version);
+  window.fbAsyncInit();
+  await initialization;
 };

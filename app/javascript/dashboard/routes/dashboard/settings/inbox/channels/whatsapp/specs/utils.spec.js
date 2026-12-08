@@ -2,15 +2,16 @@ import { initializeFacebook } from '../utils';
 
 describe('initializeFacebook', () => {
   beforeEach(() => {
-    window.FB = { init: vi.fn() };
+    window.FB = {};
     delete window.fbAsyncInit;
   });
 
-  it('waits for Meta to invoke fbAsyncInit instead of a temporary FB loader', async () => {
+  it('waits for the real Meta SDK instead of its temporary loader object', async () => {
     const initialized = initializeFacebook('app-id', 'v22.0');
 
-    expect(window.FB.init).not.toHaveBeenCalled();
+    expect(window.fbAsyncInit).toBeTypeOf('function');
 
+    window.FB = { init: vi.fn(), login: vi.fn() };
     window.fbAsyncInit();
 
     await expect(initialized).resolves.toBeUndefined();
@@ -20,5 +21,13 @@ describe('initializeFacebook', () => {
       xfbml: true,
       version: 'v22.0',
     });
+  });
+
+  it('initializes when the SDK is already loaded', async () => {
+    window.FB = { init: vi.fn(), login: vi.fn() };
+
+    await initializeFacebook('app-id', 'v22.0');
+
+    expect(window.FB.init).toHaveBeenCalledTimes(1);
   });
 });
