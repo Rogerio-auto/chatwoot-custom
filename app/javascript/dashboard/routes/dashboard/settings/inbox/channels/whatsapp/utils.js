@@ -78,7 +78,9 @@ export const classifySignupEvent = data => {
   const event = data?.event;
   if (typeof event !== 'string') return { type: SIGNUP_RESULT.IGNORE };
 
-  const errorMessage = data?.error_message;
+  // Embedded Signup v4 nests the error details in data; retain the legacy
+  // location as a fallback so either protocol version reaches the user.
+  const errorMessage = data?.data?.error_message || data?.error_message;
 
   if (FINISH_EVENTS.includes(event)) {
     return {
@@ -160,10 +162,11 @@ export const initWhatsAppEmbeddedSignup = configId => {
         config_id: configId,
         response_type: 'code',
         override_default_response_type: true,
+        // Do not force sessionInfoVersion 3. Meta serves the v4 signup flow
+        // by default; forcing v3 can complete the popup without a FINISH event.
         extras: {
           setup: {},
           featureType: 'whatsapp_business_app_onboarding',
-          sessionInfoVersion: '3',
         },
       }
     );

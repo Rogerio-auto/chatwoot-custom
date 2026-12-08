@@ -1,4 +1,9 @@
-import { createMessageHandler, initializeFacebook } from '../utils';
+import {
+  classifySignupEvent,
+  createMessageHandler,
+  initializeFacebook,
+  SIGNUP_RESULT,
+} from '../utils';
 
 describe('initializeFacebook', () => {
   beforeEach(() => {
@@ -55,5 +60,19 @@ describe('createMessageHandler', () => {
     });
 
     expect(handler).not.toHaveBeenCalled();
+  });
+});
+
+describe('classifySignupEvent', () => {
+  it('reads the v4 error message nested inside data', () => {
+    expect(
+      classifySignupEvent({
+        event: 'ERROR',
+        data: { error_message: 'Número não elegível' },
+      })
+    ).toEqual({
+      type: SIGNUP_RESULT.ERROR,
+      errorMessage: 'Número não elegível',
+    });
   });
 });
