@@ -11,7 +11,11 @@ export const loadFacebookSdk = async () => {
 export const initializeFacebook = (appId, apiVersion) => {
   const version = apiVersion || 'v22.0';
   return new Promise(resolve => {
-    const init = () => {
+    // The current Meta SDK loader creates a temporary window.FB object before
+    // its actual bundle has loaded. Waiting for window.FB alone races that
+    // replacement and leaves Embedded Signup waiting forever on FB.login().
+    // fbAsyncInit is invoked only after the real SDK is ready.
+    window.fbAsyncInit = () => {
       window.FB.init({
         appId,
         autoLogAppEvents: true,
@@ -20,12 +24,6 @@ export const initializeFacebook = (appId, apiVersion) => {
       });
       resolve();
     };
-
-    if (window.FB) {
-      init();
-    } else {
-      window.fbAsyncInit = init;
-    }
   });
 };
 
