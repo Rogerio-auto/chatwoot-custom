@@ -1,4 +1,4 @@
-import { initializeFacebook } from '../utils';
+import { createMessageHandler, initializeFacebook } from '../utils';
 
 describe('initializeFacebook', () => {
   beforeEach(() => {
@@ -29,5 +29,31 @@ describe('initializeFacebook', () => {
     await initializeFacebook('app-id', 'v22.0');
 
     expect(window.FB.init).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('createMessageHandler', () => {
+  it.each([
+    'https://www.facebook.com',
+    'https://business.facebook.com',
+    'https://web.whatsapp.com',
+  ])('accepts a documented Meta origin: %s', origin => {
+    const handler = vi.fn();
+    createMessageHandler(handler)({
+      origin,
+      data: { type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: {} },
+    });
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores an untrusted origin', () => {
+    const handler = vi.fn();
+    createMessageHandler(handler)({
+      origin: 'https://facebook.com.attacker.example',
+      data: { type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: {} },
+    });
+
+    expect(handler).not.toHaveBeenCalled();
   });
 });

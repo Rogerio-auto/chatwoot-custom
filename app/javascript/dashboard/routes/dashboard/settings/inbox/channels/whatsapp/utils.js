@@ -104,9 +104,26 @@ export const classifySignupEvent = data => {
   return { type: SIGNUP_RESULT.IGNORE };
 };
 
+const isMetaEmbeddedSignupOrigin = origin => {
+  try {
+    const { protocol, hostname } = new URL(origin);
+    return (
+      protocol === 'https:' &&
+      /^(?:www\.|m\.|l\.|web\.|business\.)?(?:\d{4,5}\.od\.)?(?:business\.)?(?:facebook|internalfb|instagram|whatsapp)\.com$/.test(
+        hostname
+      )
+    );
+  } catch {
+    return false;
+  }
+};
+
 export const createMessageHandler = onEmbeddedSignupData => {
   return event => {
-    if (!event.origin.endsWith('facebook.com')) return;
+    // Embedded Signup may complete from Facebook or WhatsApp-owned surfaces.
+    // Accept only the documented Meta domains, including web.whatsapp.com,
+    // instead of silently leaving the UI waiting when the popup closes there.
+    if (!isMetaEmbeddedSignupOrigin(event.origin)) return;
 
     try {
       let data;
